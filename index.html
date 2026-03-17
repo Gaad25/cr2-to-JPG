@@ -12,537 +12,11 @@
     <link
         href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,300&family=Space+Mono:wght@400;700&display=swap"
         rel="stylesheet">
-    <style>
-        :root {
-            --bg: #0c0c0f;
-            --surface: #16161b;
-            --surface-hover: #1e1e25;
-            --border: #2a2a35;
-            --text: #e8e6e3;
-            --text-dim: #8a8892;
-            --accent: #f97316;
-            --accent-glow: rgba(249, 115, 22, 0.15);
-            --success: #22c55e;
-            --error: #ef4444;
-            --radius: 12px;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'DM Sans', sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        /* Grain overlay */
-        body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            opacity: 0.03;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-            pointer-events: none;
-            z-index: 9999;
-        }
-
-        .container {
-            max-width: 860px;
-            margin: 0 auto;
-            padding: 40px 24px 80px;
-        }
-
-        /* Header */
-        header {
-            text-align: center;
-            margin-bottom: 48px;
-            animation: fadeUp 0.6s ease-out;
-        }
-
-        header .badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-family: 'Space Mono', monospace;
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            color: var(--accent);
-            background: var(--accent-glow);
-            border: 1px solid rgba(249, 115, 22, 0.25);
-            padding: 6px 14px;
-            border-radius: 100px;
-            margin-bottom: 20px;
-        }
-
-        header h1 {
-            font-size: clamp(2rem, 5vw, 3.2rem);
-            font-weight: 700;
-            letter-spacing: -1.5px;
-            line-height: 1.1;
-            margin-bottom: 12px;
-        }
-
-        header h1 span {
-            color: var(--accent);
-        }
-
-        header p {
-            color: var(--text-dim);
-            font-size: 16px;
-            font-weight: 300;
-            max-width: 480px;
-            margin: 0 auto;
-            line-height: 1.6;
-        }
-
-        /* Drop zone */
-        .dropzone {
-            border: 2px dashed var(--border);
-            border-radius: var(--radius);
-            padding: 56px 32px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            background: var(--surface);
-            position: relative;
-            overflow: hidden;
-            animation: fadeUp 0.6s ease-out 0.1s both;
-        }
-
-        .dropzone::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(ellipse at center, var(--accent-glow), transparent 70%);
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
-
-        .dropzone:hover,
-        .dropzone.drag-over {
-            border-color: var(--accent);
-            background: var(--surface-hover);
-        }
-
-        .dropzone:hover::before,
-        .dropzone.drag-over::before {
-            opacity: 1;
-        }
-
-        .dropzone-icon {
-            width: 56px;
-            height: 56px;
-            margin: 0 auto 16px;
-            border-radius: 50%;
-            background: var(--accent-glow);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-        }
-
-        .dropzone-icon svg {
-            width: 24px;
-            height: 24px;
-            color: var(--accent);
-        }
-
-        .dropzone h3 {
-            font-size: 17px;
-            font-weight: 500;
-            margin-bottom: 6px;
-            position: relative;
-        }
-
-        .dropzone .hint {
-            font-size: 13px;
-            color: var(--text-dim);
-            font-weight: 300;
-            position: relative;
-        }
-
-        /* Settings bar */
-        .settings {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            margin-top: 20px;
-            padding: 16px 20px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            animation: fadeUp 0.6s ease-out 0.15s both;
-            flex-wrap: wrap;
-        }
-
-        .settings label {
-            font-family: 'Space Mono', monospace;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: var(--text-dim);
-        }
-
-        .quality-control {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .quality-control input[type="range"] {
-            -webkit-appearance: none;
-            width: 140px;
-            height: 4px;
-            border-radius: 2px;
-            background: var(--border);
-            outline: none;
-        }
-
-        .quality-control input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: var(--accent);
-            cursor: pointer;
-            box-shadow: 0 0 10px rgba(249, 115, 22, 0.4);
-        }
-
-        .quality-val {
-            font-family: 'Space Mono', monospace;
-            font-size: 14px;
-            font-weight: 700;
-            color: var(--accent);
-            min-width: 36px;
-            text-align: right;
-        }
-
-        /* File list */
-        .file-list {
-            margin-top: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .file-item {
-            display: grid;
-            grid-template-columns: 40px 1fr auto;
-            align-items: center;
-            gap: 14px;
-            padding: 14px 18px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            animation: fadeUp 0.35s ease-out both;
-            transition: border-color 0.2s;
-        }
-
-        .file-item:hover {
-            border-color: #3a3a45;
-        }
-
-        .file-item.done {
-            border-color: rgba(34, 197, 94, 0.3);
-        }
-
-        .file-item.error {
-            border-color: rgba(239, 68, 68, 0.3);
-        }
-
-        .file-thumb {
-            width: 40px;
-            height: 40px;
-            border-radius: 8px;
-            background: var(--surface-hover);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            flex-shrink: 0;
-        }
-
-        .file-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border-radius: 8px;
-        }
-
-        .file-thumb svg {
-            width: 18px;
-            height: 18px;
-            color: var(--text-dim);
-        }
-
-        .file-info {
-            min-width: 0;
-        }
-
-        .file-name {
-            font-size: 14px;
-            font-weight: 500;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .file-meta {
-            font-size: 12px;
-            color: var(--text-dim);
-            font-weight: 300;
-            margin-top: 2px;
-            font-family: 'Space Mono', monospace;
-        }
-
-        .file-status {
-            font-family: 'Space Mono', monospace;
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            padding: 4px 10px;
-            border-radius: 6px;
-            white-space: nowrap;
-        }
-
-        .status-pending {
-            color: var(--text-dim);
-            background: rgba(138, 136, 146, 0.1);
-        }
-
-        .status-processing {
-            color: var(--accent);
-            background: var(--accent-glow);
-        }
-
-        .status-done {
-            color: var(--success);
-            background: rgba(34, 197, 94, 0.1);
-        }
-
-        .status-error {
-            color: var(--error);
-            background: rgba(239, 68, 68, 0.1);
-        }
-
-        /* Actions */
-        .actions {
-            display: flex;
-            gap: 12px;
-            margin-top: 24px;
-            animation: fadeUp 0.4s ease-out both;
-            flex-wrap: wrap;
-        }
-
-        .btn {
-            font-family: 'DM Sans', sans-serif;
-            font-size: 14px;
-            font-weight: 500;
-            padding: 12px 24px;
-            border: none;
-            border-radius: var(--radius);
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .btn:disabled {
-            opacity: 0.35;
-            cursor: not-allowed;
-        }
-
-        .btn-primary {
-            background: var(--accent);
-            color: #fff;
-            box-shadow: 0 4px 20px rgba(249, 115, 22, 0.25);
-        }
-
-        .btn-primary:hover:not(:disabled) {
-            background: #ea6c10;
-            box-shadow: 0 4px 28px rgba(249, 115, 22, 0.4);
-            transform: translateY(-1px);
-        }
-
-        .btn-secondary {
-            background: var(--surface);
-            color: var(--text);
-            border: 1px solid var(--border);
-        }
-
-        .btn-secondary:hover:not(:disabled) {
-            background: var(--surface-hover);
-            border-color: #3a3a45;
-        }
-
-        .btn svg {
-            width: 16px;
-            height: 16px;
-        }
-
-        /* Progress bar */
-        .progress-bar {
-            width: 100%;
-            height: 3px;
-            background: var(--border);
-            border-radius: 2px;
-            margin-top: 20px;
-            overflow: hidden;
-            display: none;
-        }
-
-        .progress-bar.active {
-            display: block;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: var(--accent);
-            border-radius: 2px;
-            transition: width 0.3s ease;
-            box-shadow: 0 0 12px rgba(249, 115, 22, 0.5);
-        }
-
-        /* Summary */
-        .summary {
-            text-align: center;
-            margin-top: 28px;
-            padding: 20px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            display: none;
-            animation: fadeUp 0.4s ease-out;
-        }
-
-        .summary.visible {
-            display: block;
-        }
-
-        .summary-stats {
-            display: flex;
-            justify-content: center;
-            gap: 32px;
-            font-family: 'Space Mono', monospace;
-            font-size: 13px;
-        }
-
-        .summary-stats .val {
-            font-size: 24px;
-            font-weight: 700;
-            display: block;
-            margin-bottom: 4px;
-        }
-
-        .summary-stats .converted .val {
-            color: var(--success);
-        }
-
-        .summary-stats .errors .val {
-            color: var(--error);
-        }
-
-        .summary-stats .saved .val {
-            color: var(--accent);
-        }
-
-        /* Footer */
-        footer {
-            text-align: center;
-            margin-top: 56px;
-            font-size: 12px;
-            color: var(--text-dim);
-            font-weight: 300;
-            opacity: 0.6;
-        }
-
-        footer a {
-            color: var(--accent);
-            text-decoration: none;
-        }
-
-        /* Hidden input */
-        #fileInput {
-            display: none;
-        }
-
-        /* Animations */
-        @keyframes fadeUp {
-            from {
-                opacity: 0;
-                transform: translateY(12px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes pulse {
-
-            0%,
-            100% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0.5;
-            }
-        }
-
-        .processing-pulse {
-            animation: pulse 1.2s ease-in-out infinite;
-        }
-
-        /* Responsive */
-        @media (max-width: 600px) {
-            .container {
-                padding: 24px 16px 60px;
-            }
-
-            .dropzone {
-                padding: 40px 20px;
-            }
-
-            .settings {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-            .file-item {
-                grid-template-columns: 36px 1fr auto;
-                padding: 12px 14px;
-                gap: 10px;
-            }
-
-            .summary-stats {
-                gap: 20px;
-            }
-
-            .actions {
-                flex-direction: column;
-            }
-
-            .btn {
-                justify-content: center;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
-
-    <div class="container">
+    <main class="container" id="appContent">
         <header>
             <div class="badge">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -552,13 +26,13 @@
                 100% no navegador
             </div>
             <h1>CR2 <span>→</span> JPG</h1>
-            <p>Converte suas fotos RAW da Canon para JPG direto no navegador. Nenhum upload para servidor — tudo local.
-            </p>
+            <p>Converte suas fotos RAW da Canon para JPG direto no navegador. Nenhum upload para servidor — tudo local.</p>
         </header>
 
         <input type="file" id="fileInput" accept=".cr2,.CR2" multiple>
 
-        <div class="dropzone" id="dropzone">
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-controls="fileInput"
+            aria-describedby="uploadHint uploadAssistText">
             <div class="dropzone-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -566,26 +40,38 @@
                     <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
             </div>
-            <h3>Arraste arquivos .CR2 aqui</h3>
-            <p class="hint">ou clique para selecionar</p>
+            <h3 id="uploadTitle">Arraste arquivos .CR2 aqui</h3>
+            <p class="hint" id="uploadHint">ou clique para selecionar</p>
         </div>
+        <p class="sr-only" id="uploadAssistText">Pressione Enter ou Espaço para selecionar arquivos, ou arraste e solte arquivos CR2 nesta área.</p>
+        <div class="sr-only" id="appStatus" aria-live="polite" aria-atomic="true"></div>
 
         <div class="settings">
-            <label>Qualidade JPG</label>
+            <label for="quality">Qualidade JPG</label>
             <div class="quality-control">
                 <input type="range" id="quality" min="50" max="100" value="95">
                 <span class="quality-val" id="qualityVal">95%</span>
             </div>
         </div>
 
-        <div class="progress-bar" id="progressBar">
+        <div class="activity-panel" id="activityPanel" aria-live="polite" aria-atomic="true" hidden>
+            <div class="activity-top">
+                <span class="activity-badge" id="activityBadge">Fila pronta</span>
+                <span class="activity-counter" id="activityCounter">0/0</span>
+            </div>
+            <div class="activity-title" id="activityTitle">Nenhuma atividade no momento</div>
+            <p class="activity-detail" id="activityDetail">Adicione arquivos .CR2 para começar.</p>
+        </div>
+
+        <div class="progress-bar" id="progressBar" role="progressbar" aria-label="Progresso da operação"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="progress-fill" id="progressFill" style="width: 0%"></div>
         </div>
 
         <div class="file-list" id="fileList"></div>
 
         <div class="actions" id="actions" style="display:none">
-            <button class="btn btn-primary" id="btnConvert">
+            <button class="btn btn-primary" id="btnConvert" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <polyline points="16 16 12 12 8 16" />
                     <line x1="12" y1="12" x2="12" y2="21" />
@@ -593,7 +79,7 @@
                 </svg>
                 Converter tudo
             </button>
-            <button class="btn btn-secondary" id="btnDownloadAll" disabled>
+            <button class="btn btn-secondary" id="btnDownloadAll" type="button" disabled>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -601,7 +87,7 @@
                 </svg>
                 Baixar ZIP
             </button>
-            <button class="btn btn-secondary" id="btnClear">
+            <button class="btn btn-secondary" id="btnClear" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <line x1="18" y1="6" x2="6" y2="18" />
                     <line x1="6" y1="6" x2="18" y2="18" />
@@ -621,437 +107,59 @@
         <footer>
             Processamento 100% local &middot; seus arquivos nunca saem do seu computador
         </footer>
+    </main>
+
+    <div class="modal" id="duplicateModal" hidden>
+        <div class="modal-card" id="duplicateModalCard" role="dialog" aria-modal="true"
+            aria-labelledby="duplicateModalTitle" aria-describedby="duplicateModalText" tabindex="-1">
+            <div class="modal-kicker">Arquivo duplicado</div>
+            <h2 class="modal-title" id="duplicateModalTitle">Esse arquivo já está na fila</h2>
+            <p class="modal-text" id="duplicateModalText">
+                Escolha se quer remover o arquivo repetido agora ou manter mais uma cópia na lista.
+            </p>
+            <div class="modal-file">
+                <span class="modal-file-label">Arquivo</span>
+                <div class="modal-file-name" id="duplicateModalFileName"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="btnKeepDuplicate" type="button">Manter arquivo</button>
+                <button class="btn btn-primary" id="btnRemoveDuplicate" type="button">Remover duplicado</button>
+            </div>
+        </div>
     </div>
 
-    <script>
-        const $ = id => document.getElementById(id);
-        const dropzone = $('dropzone');
-        const fileInput = $('fileInput');
-        const fileList = $('fileList');
-        const actions = $('actions');
-        const progressBar = $('progressBar');
-        const progressFill = $('progressFill');
-        const qualitySlider = $('quality');
-        const qualityVal = $('qualityVal');
-
-        let files = [];
-        let convertedBlobs = [];
-
-        // Quality slider
-        qualitySlider.addEventListener('input', () => {
-            qualityVal.textContent = qualitySlider.value + '%';
-        });
-
-        // Drop zone events
-        dropzone.addEventListener('click', () => fileInput.click());
-
-        dropzone.addEventListener('dragover', e => {
-            e.preventDefault();
-            dropzone.classList.add('drag-over');
-        });
-
-        dropzone.addEventListener('dragleave', () => {
-            dropzone.classList.remove('drag-over');
-        });
-
-        dropzone.addEventListener('drop', e => {
-            e.preventDefault();
-            dropzone.classList.remove('drag-over');
-            const dropped = [...e.dataTransfer.files].filter(f =>
-                f.name.toLowerCase().endsWith('.cr2')
-            );
-            if (dropped.length) addFiles(dropped);
-        });
-
-        fileInput.addEventListener('change', () => {
-            if (fileInput.files.length) addFiles([...fileInput.files]);
-            fileInput.value = '';
-        });
-
-        function addFiles(newFiles) {
-            files = [...files, ...newFiles];
-            convertedBlobs = new Array(files.length).fill(null);
-            renderFileList();
-            actions.style.display = 'flex';
-            $('btnDownloadAll').disabled = true;
-            $('summary').classList.remove('visible');
-        }
-
-        function renderFileList() {
-            fileList.innerHTML = files.map((f, i) => `
-    <div class="file-item" id="item-${i}" style="animation-delay: ${i * 0.04}s">
-      <div class="file-thumb" id="thumb-${i}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-      </div>
-      <div class="file-info">
-        <div class="file-name">${f.name}</div>
-        <div class="file-meta" id="meta-${i}">${formatSize(f.size)}</div>
-      </div>
-      <span class="file-status status-pending" id="status-${i}">aguardando</span>
+    <div class="modal" id="compareModal" hidden>
+        <div class="modal-card compare-modal-card" id="compareModalCard" role="dialog" aria-modal="true"
+            aria-labelledby="compareModalTitle" aria-describedby="compareModalHint" tabindex="-1">
+            <div class="modal-kicker">Comparar preview</div>
+            <h2 class="modal-title" id="compareModalTitle">Antes e depois</h2>
+            <p class="modal-text" id="compareModalHint">
+                Arraste o controle para comparar o preview original encontrado no CR2 com o JPG final.
+            </p>
+            <div class="modal-file">
+                <span class="modal-file-label">Arquivo</span>
+                <div class="modal-file-name" id="compareModalFileName"></div>
+            </div>
+            <div class="compare-stage" id="compareStage" style="--compare-position: 50%;">
+                <img class="compare-image compare-image-before" id="compareBeforeImage" alt="Preview original">
+                <div class="compare-overlay" id="compareOverlay">
+                    <img class="compare-image compare-image-after" id="compareAfterImage" alt="JPG convertido">
+                </div>
+                <div class="compare-divider" aria-hidden="true"></div>
+                <div class="compare-label compare-label-before">Antes</div>
+                <div class="compare-label compare-label-after">Depois</div>
+            </div>
+            <label class="compare-slider-wrap" for="compareSlider">
+                <span class="compare-slider-label">Posição da comparação</span>
+                <input type="range" id="compareSlider" min="0" max="100" value="50">
+            </label>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="btnCloseCompare" type="button">Fechar comparação</button>
+            </div>
+        </div>
     </div>
-  `).join('');
-        }
 
-        function formatSize(bytes) {
-            if (bytes < 1024) return bytes + ' B';
-            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
-            return (bytes / 1048576).toFixed(1) + ' MB';
-        }
-
-        /**
-         * Extract multiple embedded JPEG candidates from CR2.
-         * We later try each one until decoding succeeds.
-         */
-        function extractJPEGCandidatesFromCR2(buffer) {
-            const data = new Uint8Array(buffer);
-            const view = new DataView(buffer);
-
-            if (data.length < 16) return [];
-
-            const littleEndian = data[0] === 0x49 && data[1] === 0x49;
-            const bigEndian = data[0] === 0x4D && data[1] === 0x4D;
-            if (!littleEndian && !bigEndian) {
-                return extractJPEGsByMarkerScan(data);
-            }
-
-            const isLE = littleEndian;
-            const TIFF_MAGIC = view.getUint16(2, isLE);
-            if (TIFF_MAGIC !== 42) {
-                return extractJPEGsByMarkerScan(data);
-            }
-
-            const firstIFD = view.getUint32(4, isLE);
-            const visited = new Set();
-            const queue = [firstIFD];
-            const candidates = [];
-
-            const TYPE_SIZE = {
-                1: 1,
-                2: 1,
-                3: 2,
-                4: 4,
-                5: 8,
-                7: 1,
-                9: 4,
-                10: 8
-            };
-
-            function readTagValues(type, count, valueOrOffset) {
-                const size = TYPE_SIZE[type] || 0;
-                const totalBytes = size * count;
-                const values = [];
-
-                if (!size || count <= 0) return values;
-
-                if (totalBytes <= 4) {
-                    if (type === 3 && count === 1) {
-                        values.push(valueOrOffset & 0xFFFF);
-                    } else if (type === 4 && count === 1) {
-                        values.push(valueOrOffset >>> 0);
-                    } else {
-                        const temp = new ArrayBuffer(4);
-                        const tempView = new DataView(temp);
-                        tempView.setUint32(0, valueOrOffset, isLE);
-                        for (let i = 0; i < count; i++) {
-                            const at = i * size;
-                            if (type === 3) values.push(tempView.getUint16(at, isLE));
-                            else if (type === 4) values.push(tempView.getUint32(at, isLE));
-                            else if (type === 1 || type === 7 || type === 2) values.push(tempView.getUint8(at));
-                        }
-                    }
-                    return values;
-                }
-
-                if (valueOrOffset + totalBytes > data.length) return values;
-
-                for (let i = 0; i < count; i++) {
-                    const at = valueOrOffset + i * size;
-                    if (type === 3) values.push(view.getUint16(at, isLE));
-                    else if (type === 4) values.push(view.getUint32(at, isLE));
-                    else if (type === 1 || type === 7 || type === 2) values.push(view.getUint8(at));
-                }
-                return values;
-            }
-
-            function parseIFD(offset) {
-                if (offset <= 0 || offset + 2 > data.length || visited.has(offset)) return;
-                visited.add(offset);
-
-                const entryCount = view.getUint16(offset, isLE);
-                const entriesStart = offset + 2;
-                const ifdEnd = entriesStart + entryCount * 12;
-                if (ifdEnd + 4 > data.length) return;
-
-                let jpegOffset = null;
-                let jpegLength = null;
-                let stripOffsets = null;
-                let stripByteCounts = null;
-
-                for (let i = 0; i < entryCount; i++) {
-                    const entryOffset = entriesStart + i * 12;
-                    const tag = view.getUint16(entryOffset, isLE);
-                    const type = view.getUint16(entryOffset + 2, isLE);
-                    const count = view.getUint32(entryOffset + 4, isLE);
-                    const valueOrOffset = view.getUint32(entryOffset + 8, isLE);
-
-                    if (tag === 0x0201) {
-                        const vals = readTagValues(type, count, valueOrOffset);
-                        if (vals.length) jpegOffset = vals[0];
-                    } else if (tag === 0x0202) {
-                        const vals = readTagValues(type, count, valueOrOffset);
-                        if (vals.length) jpegLength = vals[0];
-                    } else if (tag === 0x0111) {
-                        stripOffsets = readTagValues(type, count, valueOrOffset);
-                    } else if (tag === 0x0117) {
-                        stripByteCounts = readTagValues(type, count, valueOrOffset);
-                    } else if (tag === 0x014A) {
-                        const subIfds = readTagValues(type, count, valueOrOffset);
-                        for (const subOffset of subIfds) {
-                            if (typeof subOffset === 'number') queue.push(subOffset);
-                        }
-                    }
-                }
-
-                if (jpegOffset != null && jpegLength != null) {
-                    candidates.push({ start: jpegOffset, length: jpegLength });
-                }
-
-                if (stripOffsets?.length && stripByteCounts?.length) {
-                    for (let i = 0; i < Math.min(stripOffsets.length, stripByteCounts.length); i++) {
-                        candidates.push({ start: stripOffsets[i], length: stripByteCounts[i] });
-                    }
-                }
-
-                const nextIFD = view.getUint32(ifdEnd, isLE);
-                if (nextIFD) queue.push(nextIFD);
-            }
-
-            while (queue.length) {
-                parseIFD(queue.shift());
-            }
-
-            const extractedFromTags = pickValidJPEGs(data, candidates);
-            if (extractedFromTags.length) return extractedFromTags;
-
-            return extractJPEGsByMarkerScan(data);
-        }
-
-        function pickValidJPEGs(data, candidates) {
-            const valid = [];
-
-            for (const c of candidates) {
-                if (!c || typeof c.start !== 'number' || typeof c.length !== 'number') continue;
-                if (c.start < 0 || c.length <= 0 || c.start + c.length > data.length) continue;
-
-                const chunk = data.slice(c.start, c.start + c.length);
-                if (chunk.length < 4 || chunk[0] !== 0xFF || chunk[1] !== 0xD8) continue;
-
-                let end = chunk.length;
-                for (let i = chunk.length - 2; i >= 0; i--) {
-                    if (chunk[i] === 0xFF && chunk[i + 1] === 0xD9) {
-                        end = i + 2;
-                        break;
-                    }
-                }
-
-                const jpg = chunk.slice(0, end);
-                if (jpg.length >= 4 && jpg[jpg.length - 2] === 0xFF && jpg[jpg.length - 1] === 0xD9) {
-                    valid.push(jpg);
-                }
-            }
-
-            if (!valid.length) return [];
-            valid.sort((a, b) => b.length - a.length);
-            return valid;
-        }
-
-        function extractJPEGsByMarkerScan(data) {
-            const found = [];
-
-            for (let i = 0; i < data.length - 3; i++) {
-                if (data[i] === 0xFF && data[i + 1] === 0xD8) {
-                    const marker = data[i + 3];
-                    if (data[i + 2] !== 0xFF || marker === 0x00) continue;
-
-                    for (let j = i + 2; j < data.length - 1; j++) {
-                        if (data[j] === 0xFF && data[j + 1] === 0xD9) {
-                            const chunk = data.slice(i, j + 2);
-                            if (chunk.length > 1024) found.push(chunk);
-                            i = j;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (!found.length) return [];
-            found.sort((a, b) => b.length - a.length);
-            return found;
-        }
-
-        /**
-         * Re-encode JPEG with canvas to apply quality setting
-         */
-        function reencodeJPEG(jpegBytes, quality) {
-            return new Promise((resolve, reject) => {
-                const blob = new Blob([jpegBytes], { type: 'image/jpeg' });
-                const url = URL.createObjectURL(blob);
-                const img = new Image();
-
-                img.onload = () => {
-                    URL.revokeObjectURL(url);
-                    const canvas = document.createElement('canvas');
-                    canvas.width = img.naturalWidth;
-                    canvas.height = img.naturalHeight;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0);
-                    canvas.toBlob(
-                        b => b ? resolve(b) : reject(new Error('Canvas toBlob failed')),
-                        'image/jpeg',
-                        quality / 100
-                    );
-                };
-
-                img.onerror = () => {
-                    URL.revokeObjectURL(url);
-                    reject(new Error('Failed to load extracted JPEG'));
-                };
-
-                img.src = url;
-            });
-        }
-
-        // Convert button
-        $('btnConvert').addEventListener('click', async () => {
-            const quality = parseInt(qualitySlider.value);
-            const total = files.length;
-            let converted = 0, errors = 0;
-            let totalOriginal = 0, totalNew = 0;
-
-            $('btnConvert').disabled = true;
-            progressBar.classList.add('active');
-
-            for (let i = 0; i < total; i++) {
-                const statusEl = $(`status-${i}`);
-                const metaEl = $(`meta-${i}`);
-                const thumbEl = $(`thumb-${i}`);
-                const itemEl = $(`item-${i}`);
-
-                statusEl.className = 'file-status status-processing processing-pulse';
-                statusEl.textContent = 'convertendo';
-
-                try {
-                    const buffer = await files[i].arrayBuffer();
-                    const jpegCandidates = extractJPEGCandidatesFromCR2(buffer);
-
-                    if (!jpegCandidates.length) {
-                        throw new Error('JPEG não encontrado no CR2');
-                    }
-
-                    let blob = null;
-                    let decodeErrors = 0;
-
-                    for (const jpegBytes of jpegCandidates) {
-                        try {
-                            blob = await reencodeJPEG(jpegBytes, quality);
-                            break;
-                        } catch {
-                            decodeErrors++;
-                        }
-                    }
-
-                    if (!blob) {
-                        throw new Error(
-                            decodeErrors > 0
-                                ? 'Preview JPEG do CR2 não pôde ser decodificado no navegador'
-                                : 'Falha ao converter CR2'
-                        );
-                    }
-
-                    convertedBlobs[i] = blob;
-
-                    const originalSize = files[i].size;
-                    const newSize = blob.size;
-                    const reduction = ((1 - newSize / originalSize) * 100).toFixed(0);
-                    totalOriginal += originalSize;
-                    totalNew += newSize;
-
-                    // Show thumbnail
-                    const thumbUrl = URL.createObjectURL(blob);
-                    thumbEl.innerHTML = `<img src="${thumbUrl}" alt="preview">`;
-
-                    metaEl.textContent = `${formatSize(originalSize)} → ${formatSize(newSize)} (−${reduction}%)`;
-                    statusEl.className = 'file-status status-done';
-                    statusEl.textContent = 'pronto';
-                    itemEl.classList.add('done');
-                    converted++;
-
-                } catch (err) {
-                    statusEl.className = 'file-status status-error';
-                    statusEl.textContent = 'erro';
-                    metaEl.textContent = err.message;
-                    itemEl.classList.add('error');
-                    errors++;
-                }
-
-                progressFill.style.width = ((i + 1) / total * 100) + '%';
-            }
-
-            // Summary
-            $('sumConverted').textContent = converted;
-            $('sumErrors').textContent = errors;
-            $('sumSaved').textContent = totalOriginal > 0
-                ? ((1 - totalNew / totalOriginal) * 100).toFixed(0) + '%'
-                : '0%';
-            $('summary').classList.add('visible');
-
-            $('btnConvert').disabled = false;
-            $('btnDownloadAll').disabled = converted === 0;
-        });
-
-        // Download ZIP
-        $('btnDownloadAll').addEventListener('click', async () => {
-            $('btnDownloadAll').disabled = true;
-            $('btnDownloadAll').innerHTML = `
-    <svg class="processing-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-    Gerando ZIP...`;
-
-            const zip = new JSZip();
-            const folder = zip.folder('JPG');
-
-            for (let i = 0; i < files.length; i++) {
-                if (convertedBlobs[i]) {
-                    const name = files[i].name.replace(/\.cr2$/i, '.jpg');
-                    folder.file(name, convertedBlobs[i]);
-                }
-            }
-
-            const content = await zip.generateAsync({ type: 'blob' });
-            const url = URL.createObjectURL(content);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'fotos_convertidas.zip';
-            a.click();
-            URL.revokeObjectURL(url);
-
-            $('btnDownloadAll').disabled = false;
-            $('btnDownloadAll').innerHTML = `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-    Baixar ZIP`;
-        });
-
-        // Clear
-        $('btnClear').addEventListener('click', () => {
-            files = [];
-            convertedBlobs = [];
-            fileList.innerHTML = '';
-            actions.style.display = 'none';
-            progressBar.classList.remove('active');
-            progressFill.style.width = '0%';
-            $('summary').classList.remove('visible');
-        });
-    </script>
-
+    <script src="script.js"></script>
 </body>
 
 </html>
