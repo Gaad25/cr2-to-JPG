@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CR2 → JPG Converter</title>
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2316161b'/%3E%3Cpath d='M7 20h18v3H7zM10 8h12v10H10z' fill='%23f97316'/%3E%3C/svg%3E">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link
@@ -697,42 +699,194 @@
         }
 
         /**
-         * Extract the largest embedded JPEG from a CR2 file.
-         * CR2 files (Canon RAW) are TIFF-based and contain embedded JPEG previews.
-         * We scan for JPEG markers (FFD8 start, FFD9 end) and take the largest one,
-         * which is typically the full-resolution preview.
+         * Extract multiple embedded JPEG candidates from CR2.
+         * We later try each one until decoding succeeds.
          */
-        function extractJPEGFromCR2(buffer) {
+        function extractJPEGCandidatesFromCR2(buffer) {
             const data = new Uint8Array(buffer);
-            const jpegs = [];
-            let i = 0;
+            const view = new DataView(buffer);
 
-            while (i < data.length - 1) {
-                // Find JPEG SOI marker (FF D8)
-                if (data[i] === 0xFF && data[i + 1] === 0xD8) {
-                    const start = i;
-                    i += 2;
-                    // Find JPEG EOI marker (FF D9)
-                    while (i < data.length - 1) {
-                        if (data[i] === 0xFF && data[i + 1] === 0xD9) {
-                            const end = i + 2;
-                            jpegs.push({ start, end, size: end - start });
-                            i = end;
-                            break;
+            if (data.length < 16) return [];
+
+            const littleEndian = data[0] === 0x49 && data[1] === 0x49;
+            const bigEndian = data[0] === 0x4D && data[1] === 0x4D;
+            if (!littleEndian && !bigEndian) {
+                return extractJPEGsByMarkerScan(data);
+            }
+
+            const isLE = littleEndian;
+            const TIFF_MAGIC = view.getUint16(2, isLE);
+            if (TIFF_MAGIC !== 42) {
+                return extractJPEGsByMarkerScan(data);
+            }
+
+            const firstIFD = view.getUint32(4, isLE);
+            const visited = new Set();
+            const queue = [firstIFD];
+            const candidates = [];
+
+            const TYPE_SIZE = {
+                1: 1,
+                2: 1,
+                3: 2,
+                4: 4,
+                5: 8,
+                7: 1,
+                9: 4,
+                10: 8
+            };
+
+            function readTagValues(type, count, valueOrOffset) {
+                const size = TYPE_SIZE[type] || 0;
+                const totalBytes = size * count;
+                const values = [];
+
+                if (!size || count <= 0) return values;
+
+                if (totalBytes <= 4) {
+                    if (type === 3 && count === 1) {
+                        values.push(valueOrOffset & 0xFFFF);
+                    } else if (type === 4 && count === 1) {
+                        values.push(valueOrOffset >>> 0);
+                    } else {
+                        const temp = new ArrayBuffer(4);
+                        const tempView = new DataView(temp);
+                        tempView.setUint32(0, valueOrOffset, isLE);
+                        for (let i = 0; i < count; i++) {
+                            const at = i * size;
+                            if (type === 3) values.push(tempView.getUint16(at, isLE));
+                            else if (type === 4) values.push(tempView.getUint32(at, isLE));
+                            else if (type === 1 || type === 7 || type === 2) values.push(tempView.getUint8(at));
                         }
-                        i++;
                     }
-                } else {
-                    i++;
+                    return values;
+                }
+
+                if (valueOrOffset + totalBytes > data.length) return values;
+
+                for (let i = 0; i < count; i++) {
+                    const at = valueOrOffset + i * size;
+                    if (type === 3) values.push(view.getUint16(at, isLE));
+                    else if (type === 4) values.push(view.getUint32(at, isLE));
+                    else if (type === 1 || type === 7 || type === 2) values.push(view.getUint8(at));
+                }
+                return values;
+            }
+
+            function parseIFD(offset) {
+                if (offset <= 0 || offset + 2 > data.length || visited.has(offset)) return;
+                visited.add(offset);
+
+                const entryCount = view.getUint16(offset, isLE);
+                const entriesStart = offset + 2;
+                const ifdEnd = entriesStart + entryCount * 12;
+                if (ifdEnd + 4 > data.length) return;
+
+                let jpegOffset = null;
+                let jpegLength = null;
+                let stripOffsets = null;
+                let stripByteCounts = null;
+
+                for (let i = 0; i < entryCount; i++) {
+                    const entryOffset = entriesStart + i * 12;
+                    const tag = view.getUint16(entryOffset, isLE);
+                    const type = view.getUint16(entryOffset + 2, isLE);
+                    const count = view.getUint32(entryOffset + 4, isLE);
+                    const valueOrOffset = view.getUint32(entryOffset + 8, isLE);
+
+                    if (tag === 0x0201) {
+                        const vals = readTagValues(type, count, valueOrOffset);
+                        if (vals.length) jpegOffset = vals[0];
+                    } else if (tag === 0x0202) {
+                        const vals = readTagValues(type, count, valueOrOffset);
+                        if (vals.length) jpegLength = vals[0];
+                    } else if (tag === 0x0111) {
+                        stripOffsets = readTagValues(type, count, valueOrOffset);
+                    } else if (tag === 0x0117) {
+                        stripByteCounts = readTagValues(type, count, valueOrOffset);
+                    } else if (tag === 0x014A) {
+                        const subIfds = readTagValues(type, count, valueOrOffset);
+                        for (const subOffset of subIfds) {
+                            if (typeof subOffset === 'number') queue.push(subOffset);
+                        }
+                    }
+                }
+
+                if (jpegOffset != null && jpegLength != null) {
+                    candidates.push({ start: jpegOffset, length: jpegLength });
+                }
+
+                if (stripOffsets?.length && stripByteCounts?.length) {
+                    for (let i = 0; i < Math.min(stripOffsets.length, stripByteCounts.length); i++) {
+                        candidates.push({ start: stripOffsets[i], length: stripByteCounts[i] });
+                    }
+                }
+
+                const nextIFD = view.getUint32(ifdEnd, isLE);
+                if (nextIFD) queue.push(nextIFD);
+            }
+
+            while (queue.length) {
+                parseIFD(queue.shift());
+            }
+
+            const extractedFromTags = pickValidJPEGs(data, candidates);
+            if (extractedFromTags.length) return extractedFromTags;
+
+            return extractJPEGsByMarkerScan(data);
+        }
+
+        function pickValidJPEGs(data, candidates) {
+            const valid = [];
+
+            for (const c of candidates) {
+                if (!c || typeof c.start !== 'number' || typeof c.length !== 'number') continue;
+                if (c.start < 0 || c.length <= 0 || c.start + c.length > data.length) continue;
+
+                const chunk = data.slice(c.start, c.start + c.length);
+                if (chunk.length < 4 || chunk[0] !== 0xFF || chunk[1] !== 0xD8) continue;
+
+                let end = chunk.length;
+                for (let i = chunk.length - 2; i >= 0; i--) {
+                    if (chunk[i] === 0xFF && chunk[i + 1] === 0xD9) {
+                        end = i + 2;
+                        break;
+                    }
+                }
+
+                const jpg = chunk.slice(0, end);
+                if (jpg.length >= 4 && jpg[jpg.length - 2] === 0xFF && jpg[jpg.length - 1] === 0xD9) {
+                    valid.push(jpg);
                 }
             }
 
-            if (jpegs.length === 0) return null;
+            if (!valid.length) return [];
+            valid.sort((a, b) => b.length - a.length);
+            return valid;
+        }
 
-            // Take the largest JPEG (full-resolution preview)
-            jpegs.sort((a, b) => b.size - a.size);
-            const best = jpegs[0];
-            return data.slice(best.start, best.end);
+        function extractJPEGsByMarkerScan(data) {
+            const found = [];
+
+            for (let i = 0; i < data.length - 3; i++) {
+                if (data[i] === 0xFF && data[i + 1] === 0xD8) {
+                    const marker = data[i + 3];
+                    if (data[i + 2] !== 0xFF || marker === 0x00) continue;
+
+                    for (let j = i + 2; j < data.length - 1; j++) {
+                        if (data[j] === 0xFF && data[j + 1] === 0xD9) {
+                            const chunk = data.slice(i, j + 2);
+                            if (chunk.length > 1024) found.push(chunk);
+                            i = j;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!found.length) return [];
+            found.sort((a, b) => b.length - a.length);
+            return found;
         }
 
         /**
@@ -788,11 +942,32 @@
 
                 try {
                     const buffer = await files[i].arrayBuffer();
-                    const jpegBytes = extractJPEGFromCR2(buffer);
+                    const jpegCandidates = extractJPEGCandidatesFromCR2(buffer);
 
-                    if (!jpegBytes) throw new Error('JPEG não encontrado no CR2');
+                    if (!jpegCandidates.length) {
+                        throw new Error('JPEG não encontrado no CR2');
+                    }
 
-                    const blob = await reencodeJPEG(jpegBytes, quality);
+                    let blob = null;
+                    let decodeErrors = 0;
+
+                    for (const jpegBytes of jpegCandidates) {
+                        try {
+                            blob = await reencodeJPEG(jpegBytes, quality);
+                            break;
+                        } catch {
+                            decodeErrors++;
+                        }
+                    }
+
+                    if (!blob) {
+                        throw new Error(
+                            decodeErrors > 0
+                                ? 'Preview JPEG do CR2 não pôde ser decodificado no navegador'
+                                : 'Falha ao converter CR2'
+                        );
+                    }
+
                     convertedBlobs[i] = blob;
 
                     const originalSize = files[i].size;
